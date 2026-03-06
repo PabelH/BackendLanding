@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Landing Callback Server</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:        #0d0f14;
+      --surface:   #131720;
+      --surface2:  #1a1f2e;
+      --border:    #232a3a;
+      --green:     #00ff88;
+      --green-dim: rgba(0,255,136,.12);
+      --green-mid: rgba(0,255,136,.35);
+      --blue:      #3d9eff;
+      --yellow:    #ffd166;
+      --red:       #ff5e6c;
+      --text:      #d4dae8;
+      --text-dim:  #5a6480;
+      --mono:      'IBM Plex Mono', monospace;
+      --sans:      'IBM Plex Sans', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(0,255,136,.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,136,.025) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    /* ── Layout ── */
+    .shell {
+      position: relative; z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 24px 80px;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 40px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo {
+      display: flex; align-items: center; gap: 14px;
+    }
+    .logo-icon {
+      width: 40px; height: 40px;
+      background: var(--green-dim);
+      border: 1px solid var(--green-mid);
+      border-radius: 8px;
+      display: grid; place-items: center;
+    }
+    .logo-icon svg { width: 20px; height: 20px; }
+    .logo-text h1 {
+      font-family: var(--mono);
+      font-size: 16px; font-weight: 600;
+      letter-spacing: .04em;
+      color: #fff;
+    }
+    .logo-text p {
+      font-size: 12px; color: var(--text-dim);
+      font-family: var(--mono);
+      margin-top: 2px;
+    }
+    .status-badge {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--green-dim);
+      border: 1px solid var(--green-mid);
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--green);
+    }
+    .pulse {
+      width: 7px; height: 7px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity:1; box-shadow:0 0 0 0 var(--green-mid); }
+      50%      { opacity:.6; box-shadow:0 0 0 5px transparent; }
+    }
+
+    /* ── Stats Row ── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 22px;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+    .stat-card.green::before  { background: var(--green); }
+    .stat-card.blue::before   { background: var(--blue); }
+    .stat-card.yellow::before { background: var(--yellow); }
+    .stat-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 32px;
+      font-weight: 600;
+      line-height: 1;
+    }
+    .stat-card.green  .stat-value { color: var(--green); }
+    .stat-card.blue   .stat-value { color: var(--blue); }
+    .stat-card.yellow .stat-value { color: var(--yellow); }
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 6px;
+    }
+
+    /* ── Endpoints ── */
+    .section-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+    }
+    .endpoints {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 32px;
+    }
+    .endpoint-row {
+      display: grid;
+      grid-template-columns: 72px 1fr auto;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    .endpoint-row:last-child { border-bottom: none; }
+    .method {
+      font-weight: 600; font-size: 11px;
+      padding: 3px 8px; border-radius: 4px;
+      text-align: center;
+    }
+    .method.post   { background: rgba(0,255,136,.15); color: var(--green); }
+    .method.get    { background: rgba(61,158,255,.15); color: var(--blue); }
+    .method.delete { background: rgba(255,94,108,.15); color: var(--red); }
+    .ep-path { color: #fff; }
+    .ep-desc { font-size: 12px; color: var(--text-dim); text-align: right; }
+
+    /* ── Callbacks table ── */
+    .callbacks-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .btn-clear {
+      font-family: var(--mono);
+      font-size: 11px;
+      background: rgba(255,94,108,.1);
+      border: 1px solid rgba(255,94,108,.3);
+      color: var(--red);
+      border-radius: 6px;
+      padding: 5px 12px;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .btn-clear:hover { background: rgba(255,94,108,.22); }
+
+    .callbacks-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .table-head {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 1.2fr 90px 90px;
+      gap: 12px;
+      padding: 10px 18px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+    .cb-row {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 1.2fr 90px 90px;
+      gap: 12px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background .15s;
+      align-items: center;
+      animation: fadeIn .35s ease both;
+    }
+    .cb-row:last-child { border-bottom: none; }
+    .cb-row:hover { background: var(--surface2); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .cb-id {
+      color: var(--blue);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cb-dni  { color: var(--text); }
+    .cb-cid  { color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cb-time { color: var(--text-dim); font-size: 11px; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px; border-radius: 4px;
+      font-size: 10px; font-weight: 600;
+      font-family: var(--mono);
+    }
+    .tag.positive { background: rgba(0,255,136,.15); color: var(--green); }
+    .tag.negative { background: rgba(255,94,108,.15); color: var(--red); }
+    .tag.unknown  { background: rgba(90,100,128,.2);  color: var(--text-dim); }
+
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-dim);
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    .empty span { display: block; font-size: 28px; margin-bottom: 10px; }
+
+    /* ── Detail Modal ── */
+    .modal-bg {
+      display: none;
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(0,0,0,.7);
+      backdrop-filter: blur(3px);
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 20px;
+      overflow-y: auto;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%; max-width: 720px;
+      overflow: hidden;
+      animation: modalIn .22s ease both;
+    }
+    @keyframes modalIn {
+      from { opacity:0; transform: scale(.97) translateY(10px); }
+      to   { opacity:1; transform: scale(1) translateY(0); }
+    }
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+    .modal-header h3 {
+      font-family: var(--mono); font-size: 13px; color: var(--green);
+    }
+    .btn-close {
+      background: none; border: none; color: var(--text-dim);
+      font-size: 18px; cursor: pointer; line-height: 1;
+    }
+    .btn-close:hover { color: #fff; }
+    .modal-body { padding: 20px; }
+    .modal-body pre {
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.7;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 60vh;
+      overflow-y: auto;
+    }
+    /* JSON syntax highlight */
+    .json-key    { color: var(--blue); }
+    .json-str    { color: var(--green); }
+    .json-num    { color: var(--yellow); }
+    .json-bool   { color: #ff9a3c; }
+    .json-null   { color: var(--text-dim); }
+
+    /* ── Auto-refresh indicator ── */
+    .refresh-info {
+      font-family: var(--mono); font-size: 11px;
+      color: var(--text-dim);
+      text-align: right;
+      margin-top: 10px;
+    }
+    #countdown { color: var(--green); }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="1.8">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <h1>LANDING CALLBACK SERVER</h1>
+        <p>localhost:3000 · identity-platform.io</p>
+      </div>
+    </div>
+    <div class="status-badge">
+      <span class="pulse"></span>
+      Servidor activo
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card green">
+      <div class="stat-label">Total callbacks</div>
+      <div class="stat-value" id="stat-total">–</div>
+      <div class="stat-sub">operaciones recibidas</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-label">Última recepción</div>
+      <div class="stat-value" style="font-size:16px;padding-top:6px" id="stat-last">–</div>
+      <div class="stat-sub" id="stat-last-id">–</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-label">Autenticaciones OK</div>
+      <div class="stat-value" id="stat-positive">–</div>
+      <div class="stat-sub">FacialAuthentication: Positive</div>
+    </div>
+  </div>
+
+  <!-- Endpoints -->
+  <p class="section-title">Endpoints disponibles</p>
+  <div class="endpoints">
+    <div class="endpoint-row">
+      <span class="method post">POST</span>
+      <span class="ep-path">/callback</span>
+      <span class="ep-desc">Recibe callback del gateway</span>
+    </div>
+    <div class="endpoint-row">
+      <span class="method get">GET</span>
+      <span class="ep-path">/callbacks</span>
+      <span class="ep-desc">Lista todos los guardados</span>
+    </div>
+    <div class="endpoint-row">
+      <span class="method get">GET</span>
+      <span class="ep-path">/callbacks/:transactionId</span>
+      <span class="ep-desc">Busca por transactionId</span>
+    </div>
+    <div class="endpoint-row">
+      <span class="method delete">DEL</span>
+      <span class="ep-path">/callbacks</span>
+      <span class="ep-desc">Limpia todos los registros</span>
+    </div>
+  </div>
+
+  <!-- Callbacks list -->
+  <div class="callbacks-header">
+    <p class="section-title" style="margin:0">Callbacks recibidos</p>
+    <button class="btn-clear" onclick="clearCallbacks()">✕ Limpiar</button>
+  </div>
+  <div class="callbacks-wrap">
+    <div class="table-head">
+      <span>transactionId</span>
+      <span>DNI</span>
+      <span>customerId</span>
+      <span>Auth</span>
+      <span>Recibido</span>
+    </div>
+    <div id="cb-list"></div>
+  </div>
+  <p class="refresh-info">Auto-refresh en <span id="countdown">10</span>s</p>
+
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-bg" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">Detalle del callback</h3>
+      <button class="btn-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <pre id="modal-body"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+  let allCallbacks = [];
+  let countdown = 10;
+
+  // ── Fetch & render ──────────────────────────────
+  async function loadCallbacks() {
+    try {
+      const r = await fetch('/callbacks');
+      const d = await r.json();
+      allCallbacks = d.callbacks || [];
+      renderStats();
+      renderList();
+    } catch(e) {
+      document.getElementById('cb-list').innerHTML =
+        '<div class="empty"><span>⚠️</span>Error al conectar con el servidor.</div>';
+    }
+  }
+
+  function renderStats() {
+    document.getElementById('stat-total').textContent = allCallbacks.length;
+
+    const last = allCallbacks[allCallbacks.length - 1];
+    if (last) {
+      const d = new Date(last.receivedAt);
+      document.getElementById('stat-last').textContent =
+        d.toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+      document.getElementById('stat-last-id').textContent =
+        (last.transactionId || 'N/A').substring(0, 24) + '…';
+    }
+
+    const positives = allCallbacks.filter(c =>
+      c.resultJSON?.FacialAuthentication?.serviceResultLog?.toLowerCase() === 'positive'
+    ).length;
+    document.getElementById('stat-positive').textContent = positives;
+  }
+
+  function renderList() {
+    const el = document.getElementById('cb-list');
+    if (!allCallbacks.length) {
+      el.innerHTML = '<div class="empty"><span>📭</span>Aún no hay callbacks recibidos.<br>Completa un flujo en el gateway para verlos aquí.</div>';
+      return;
+    }
+
+    const reversed = [...allCallbacks].reverse();
+    el.innerHTML = reversed.map((c, i) => {
+      const auth = c.resultJSON?.FacialAuthentication?.serviceResultLog || '';
+      const authClass = auth.toLowerCase() === 'positive' ? 'positive'
+                      : auth ? 'negative' : 'unknown';
+      const authLabel = auth || '–';
+
+      const time = c.receivedAt
+        ? new Date(c.receivedAt).toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit', second:'2-digit' })
+        : '–';
+
+      const txId = c.transactionId || 'N/A';
+      const dni  = c.dni || '–';
+      const cid  = c.clientData?.customerId || '–';
+
+      return `<div class="cb-row" onclick="showDetail(${allCallbacks.length - 1 - i})">
+        <span class="cb-id" title="${txId}">${txId}</span>
+        <span class="cb-dni">${dni}</span>
+        <span class="cb-cid" title="${cid}">${cid}</span>
+        <span><span class="tag ${authClass}">${authLabel}</span></span>
+        <span class="cb-time">${time}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // ── Modal ───────────────────────────────────────
+  function showDetail(idx) {
+    const c = allCallbacks[idx];
+    document.getElementById('modal-title').textContent =
+      'transactionId: ' + (c.transactionId || 'N/A');
+    document.getElementById('modal-body').innerHTML = syntaxHighlight(JSON.stringify(c, null, 2));
+    document.getElementById('modal').classList.add('open');
+  }
+
+  function closeModal(e) {
+    if (e.target.id === 'modal') document.getElementById('modal').classList.remove('open');
+  }
+
+  function syntaxHighlight(json) {
+    return json
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, m => {
+        if (/^"/.test(m)) return /:$/.test(m)
+          ? `<span class="json-key">${m}</span>`
+          : `<span class="json-str">${m}</span>`;
+        if (/true|false/.test(m)) return `<span class="json-bool">${m}</span>`;
+        if (/null/.test(m)) return `<span class="json-null">${m}</span>`;
+        return `<span class="json-num">${m}</span>`;
+      });
+  }
+
+  // ── Clear ───────────────────────────────────────
+  async function clearCallbacks() {
+    if (!confirm('¿Seguro que deseas eliminar todos los callbacks?')) return;
+    await fetch('/callbacks', { method: 'DELETE' });
+    await loadCallbacks();
+  }
+
+  // ── Auto-refresh countdown ──────────────────────
+  function tick() {
+    countdown--;
+    document.getElementById('countdown').textContent = countdown;
+    if (countdown <= 0) {
+      countdown = 10;
+      loadCallbacks();
+    }
+  }
+
+  loadCallbacks();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>

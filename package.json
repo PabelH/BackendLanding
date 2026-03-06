@@ -1,0 +1,17 @@
+{
+  "name": "landing-callback-server",
+  "version": "1.0.0",
+  "description": "Backend para recibir callbacks del biometric onboarding gateway",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "npx nodemon server.js"
+  },
+  "dependencies": {
+    "body-parser": "^1.20.2",
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}
